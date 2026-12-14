@@ -22,7 +22,12 @@ export function modal(title, build, { wide = false, onClose } = {}) {
     prevFocus?.focus?.();
     onClose?.();
   };
-  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  // Escape closes only the topmost dialog (e.g. a champion picker opened from a form).
+  const onKey = (e) => {
+    if (e.key !== 'Escape') return;
+    const open = document.querySelectorAll('.modal-backdrop');
+    if (open[open.length - 1] === backdrop) close();
+  };
   const box = h('div', { class: 'modal' + (wide ? ' modal-wide' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
     h('div', { class: 'modal-head' },
       h('h2', null, title),
@@ -31,7 +36,7 @@ export function modal(title, build, { wide = false, onClose } = {}) {
   const backdrop = h('div', { class: 'modal-backdrop', onMousedown: (e) => { if (e.target === backdrop) close(); } }, box);
   document.body.append(backdrop);
   document.addEventListener('keydown', onKey);
-  box.querySelector('input, select, textarea, button:not(.btn-ghost)')?.focus();
+  (box.querySelector('[autofocus]') ?? box.querySelector('input:not([hidden]), select, textarea, button:not(.btn-ghost)'))?.focus();
   return { close, box };
 }
 

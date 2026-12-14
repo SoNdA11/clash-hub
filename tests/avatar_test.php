@@ -109,4 +109,54 @@ check('members can remove their own photo', $s === 200 && $d['user']['avatar_url
 [, $act] = $admin->call('GET', '/api/activity');
 check('photo changes appear in the activity feed (live update for others)', (bool) array_filter($act['activity'], fn ($a) => str_contains($a['summary'], 'Photob removed their photo')));
 
+
+section('Guest players');
+[$strat] = newUser($admin, 'strategist', 'photostrat');
+[$s, $d] = $strat->call('POST', '/api/players', ['name' => 'Guest Pic', 'primary_lane' => 'mid', 'avatar_champion_id' => 103]);
+$guest = $d['player'] ?? [];
+check('a strategist creates a guest with a champion avatar', $s === 200 && ($guest['avatar_champion_id'] ?? null) === 103 && $guest['avatar_url'] === null, $d);
+[$s, $d] = $strat->call('PATCH', "/api/players/{$guest['id']}", ['name' => 'Guest Pic', 'avatar_champion_id' => 999999, 'version' => $guest['version']]);
+check('unknown champion avatar → 422', $s === 422 && isset($d['errors']['avatar_champion_id']), $d);
+$before = $countFiles();
+[$s, $d] = $strat->upload("/api/players/{$guest['id']}/avatar", 'photo', $jpeg, 'guest.jpg', 'image/jpeg');
+$gurl = $d['player']['avatar_url'] ?? '';
+check('a strategist uploads a guest photo', $s === 200 && preg_match('#^/api/players/\d+/avatar\?v=[a-f0-9]{12}$#', $gurl) === 1, $d);
+[$s, $img, $h] = $bob->call('GET', $gurl);
+check('members see it as a clean WebP (no GPS/camera data)', $s === 200 && ($h['content-type'] ?? '') === 'image/webp'
+    && !str_contains($img['_raw'] ?? '', 'GPS') && !str_contains($img['_raw'] ?? '', 'TestPhone'), [$s, $h['content-type'] ?? null]);
+[$s] = (new Client($base))->call('GET', $gurl);
+check('guest photos are not public either (401)', $s === 401);
+[, $players] = $bob->call('GET', '/api/players');
+$gp = array_values(array_filter($players['players'], fn ($x) => $x['id'] === $guest['id']))[0] ?? [];
+check('players list carries the guest photo and champion avatar', ($gp['avatar_url'] ?? null) === $gurl && ($gp['avatar_champion_id'] ?? null) === 103, $gp);
+[$s] = $bob->upload("/api/players/{$guest['id']}/avatar", 'photo', png(64, 64), 'g.png', 'image/png');
+check('a member cannot change a guest photo (403)', $s === 403);
+[$s] = $bob->call('DELETE', "/api/players/{$guest['id']}/avatar");
+check('a member cannot remove a guest photo (403)', $s === 403);
+[$s, $d] = $strat->upload("/api/players/{$guest['id']}/avatar", 'photo', 'not an image', 'g.png', 'image/png');
+check('fake image on a guest → 422', $s === 422 && isset($d['errors']['photo']), [$s, $d]);
+[$s] = $strat->upload("/api/players/{$aliceUser['player_id']}/avatar", 'photo', png(64, 64), 'a.png', 'image/png');
+check('the guest route cannot change an account player\'s photo (422)', $s === 422);
+[$s, $d] = $strat->upload("/api/players/{$guest['id']}/avatar", 'photo', png(64, 64), 'g2.png', 'image/png');
+check('replacing a guest photo gives a new URL', $s === 200 && ($d['player']['avatar_url'] ?? '') !== $gurl, $d);
+if ($localDir) {
+    check('… and deletes the old file', $countFiles() === $before + 1, [$before, $countFiles()]);
+}
+[$s, $d] = $strat->call('PATCH', "/api/players/{$guest['id']}", ['name' => 'Guest Pic 2', 'avatar_champion_id' => null, 'version' => $d['player']['version']]);
+check('editing the guest keeps the photo, clears the champion', $s === 200 && $d['player']['avatar_url'] !== null && $d['player']['avatar_champion_id'] === null, $d);
+[$s, $d] = $strat->call('DELETE', "/api/players/{$guest['id']}/avatar");
+[$s2] = $bob->call('GET', "/api/players/{$guest['id']}/avatar");
+check('a strategist removes the guest photo', $s === 200 && $d['player']['avatar_url'] === null && $s2 === 404, [$s, $s2]);
+if ($localDir) {
+    check('… and the file is deleted', $countFiles() === $before, [$before, $countFiles()]);
+}
+$strat->upload("/api/players/{$guest['id']}/avatar", 'photo', png(64, 64), 'g3.png', 'image/png');
+[$s] = $strat->call('DELETE', "/api/players/{$guest['id']}");
+check('deleting a guest works', $s === 200);
+if ($localDir) {
+    check('… and deletes their photo from disk', $countFiles() === $before, [$before, $countFiles()]);
+}
+[$s] = $bob->call('GET', "/api/players/{$guest['id']}/avatar");
+check('… and its photo URL is gone (404)', $s === 404);
+
 finish();

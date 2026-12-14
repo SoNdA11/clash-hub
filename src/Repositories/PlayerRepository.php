@@ -7,8 +7,11 @@ final class PlayerRepository extends Repository
 {
     private const COLS = 'p.id, p.user_id, p.name, p.primary_lane, p.secondary_lane, p.notes, p.is_active,
         p.version, p.created_by, p.updated_by, p.created_at, p.updated_at,
-        (p.user_id IS NULL) AS is_guest, u.avatar_champion_id, u.role,
-        IF(u.avatar_file IS NULL, NULL, CONCAT("/api/avatars/", u.id, "?v=", LEFT(u.avatar_file, 12))) AS avatar_url';
+        (p.user_id IS NULL) AS is_guest, u.role,
+        IF(p.user_id IS NULL, p.avatar_champion_id, u.avatar_champion_id) AS avatar_champion_id,
+        CASE WHEN u.avatar_file IS NOT NULL THEN CONCAT("/api/avatars/", u.id, "?v=", LEFT(u.avatar_file, 12))
+             WHEN p.user_id IS NULL AND p.avatar_file IS NOT NULL THEN CONCAT("/api/players/", p.id, "/avatar?v=", LEFT(p.avatar_file, 12))
+        END AS avatar_url';
 
     public function find(int $id): ?array
     {
@@ -42,6 +45,21 @@ final class PlayerRepository extends Repository
     {
         $sets = implode(', ', array_map(fn ($c) => "$c = ?", array_keys($data)));
         $this->run("UPDATE players SET $sets, version = version + 1 WHERE user_id = ?", [...array_values($data), $userId]);
+    }
+
+    /** Uploaded photo of a guest player (account players' photos live on users). */
+    public function avatarFile(int $id): ?string
+    {
+        $row = $this->one('SELECT avatar_file FROM players WHERE id = ?', [$id]);
+        return $row['avatar_file'] ?? null;
+    }
+
+    /** Sets or clears a guest's photo and returns the previous file name (to delete it after commit). */
+    public function setAvatarFile(int $id, ?string $file, int $userId): ?string
+    {
+        $old = $this->avatarFile($id);
+        $this->run('UPDATE players SET avatar_file = ?, version = version + 1, updated_by = ? WHERE id = ?', [$file, $userId, $id]);
+        return $old;
     }
 
     public function delete(int $id): void

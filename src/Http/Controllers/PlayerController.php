@@ -12,6 +12,7 @@ use App\Core\Validator;
 use App\Domain\Lane;
 use App\Repositories\PlayerRepository;
 use App\Services\ActivityLogger;
+use App\Services\ChampionCatalog;
 
 /**
  * Players = everyone who can be placed in a lineup. Account players are managed via
@@ -68,10 +69,12 @@ final class PlayerController
         if (!$player['is_guest']) {
             throw new HttpException(422, 'Account players cannot be deleted. Deactivate the user instead.');
         }
+        $photo = $players->avatarFile($player['id']);
         Database::transaction(function () use ($players, $player) {
             $players->delete($player['id']);
             ActivityLogger::record('player', $player['id'], 'deleted', "Guest player {$player['name']} removed");
         });
+        AvatarController::deleteFile($photo);
         return ['ok' => true];
     }
 
@@ -84,7 +87,11 @@ final class PlayerController
             'secondary_lane' => $v->enum('secondary_lane', Lane::values(), false),
             'notes' => $v->string('notes', 0, 500, false),
             'is_active' => (int) $v->bool('is_active', true),
+            'avatar_champion_id' => $v->int('avatar_champion_id', 1, PHP_INT_MAX, false),
         ];
+        if ($data['avatar_champion_id'] !== null && !ChampionCatalog::exists($data['avatar_champion_id'])) {
+            $v->addError('avatar_champion_id', 'Unknown champion.');
+        }
         $v->validate();
         return $data;
     }

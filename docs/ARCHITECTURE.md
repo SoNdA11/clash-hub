@@ -91,3 +91,5 @@ Plain PHP with a tiny router keeps deployment to "copy files + run migrations" o
   EXIF/GPS data and anything hidden in the file. Files get random names in `storage/avatars`
   (outside the web root) and are served by `GET /api/avatars/{user}` to signed-in members only, with
   `nosniff` and a sandbox CSP. Replaced or removed photos are deleted from disk.
+  Guest players' photos go through the same pipeline (`/api/players/{id}/avatar`, strategists and
+  admins only) and are deleted with the guest.

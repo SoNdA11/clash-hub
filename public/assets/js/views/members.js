@@ -3,6 +3,7 @@ import { api } from '../core/api.js';
 import { store } from '../core/store.js';
 import { field, laneSelect, onSubmit, toast, toastError, modal, confirmDialog, copyBox, roleBadge, loading } from '../core/ui.js';
 import { avatar } from '../components/avatar.js';
+import { championPicker } from '../components/champion-picker.js';
 
 export async function membersView(root, ctx) {
   loading(root);
@@ -53,11 +54,57 @@ function playerCard(p, actions = []) {
     ...actions);
 }
 
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const PHOTO_MAX_BYTES = 8 * 1024 * 1024;
+
 function guestForm(guest, refresh) {
   modal(guest ? 'Edit guest player' : 'New guest player', (close) => {
+    // Photo and champion avatar are applied when the form is saved (a new guest needs an id first).
+    let avatarId = guest?.avatar_champion_id ?? null;
+    let photo = null;          // File chosen in this dialog
+    let removePhoto = false;   // existing photo marked for removal
+    let previewUrl = null;
+    const nameInput = h('input', { name: 'name', value: guest?.name || '', autofocus: true });
+    const preview = h('div');
+    const actions = h('div', { class: 'row' });
+    const photoError = h('div', { class: 'field-error' });
+    const fileInput = h('input', { type: 'file', accept: PHOTO_TYPES.join(','), hidden: true });
+    const hasPhoto = () => !!photo || (!!guest?.avatar_url && !removePhoto);
+
+    const render = () => {
+      const person = { name: nameInput.value || '?', avatar_champion_id: avatarId, avatar_url: photo ? previewUrl : (removePhoto ? null : guest?.avatar_url) };
+      clear(preview).append(avatar(person, 'lg'));
+      clear(actions).append(
+        h('button', { class: 'btn', type: 'button', onClick: () => fileInput.click() }, icon('upload'), hasPhoto() ? 'Change photo' : 'Upload photo'),
+        hasPhoto() ? h('button', { class: 'btn btn-ghost', type: 'button', onClick: () => {
+          if (photo) { URL.revokeObjectURL(previewUrl); photo = null; previewUrl = null; } else removePhoto = true;
+          render();
+        } }, 'Remove photo') : null,
+        h('button', { class: 'btn btn-ghost', type: 'button', onClick: () => championPicker({
+          title: 'Champion avatar', allowClear: true, onPick: (c) => { avatarId = c?.id ?? null; render(); },
+        }) }, 'Champion avatar'));
+    };
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files[0];
+      fileInput.value = '';
+      photoError.textContent = '';
+      if (!file) return;
+      if (!PHOTO_TYPES.includes(file.type)) { photoError.textContent = 'Use a JPEG, PNG or WebP image.'; return; }
+      if (file.size > PHOTO_MAX_BYTES) { photoError.textContent = 'The photo is too large (max 8 MB).'; return; }
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      photo = file; previewUrl = URL.createObjectURL(file); removePhoto = false;
+      render();
+    });
+    nameInput.addEventListener('input', () => { if (!hasPhoto() && !avatarId) render(); });
+    render();
+
     const form = h('form', { class: 'form', novalidate: true },
       h('div', { class: 'form-error', hidden: true }),
-      field('Name', h('input', { name: 'name', value: guest?.name || '' })),
+      h('div', { class: 'avatar-editor' }, preview,
+        h('div', { class: 'avatar-actions' }, actions,
+          h('div', { class: 'small muted' }, 'Photo (JPEG, PNG or WebP, up to 8 MB) or a champion portrait. Saved with the form.'),
+          photoError, fileInput)),
+      field('Name', nameInput),
       h('div', { class: 'form-row' },
         field('Main role', laneSelect('primary_lane', guest?.primary_lane)),
         field('Secondary role', laneSelect('secondary_lane', guest?.secondary_lane))),
@@ -66,11 +113,25 @@ function guestForm(guest, refresh) {
         h('button', { class: 'btn', type: 'button', onClick: close }, 'Cancel'),
         h('button', { class: 'btn btn-primary', type: 'submit' }, guest ? 'Save' : 'Create')));
     onSubmit(form, async (data) => {
-      if (guest) await api.patch(`/players/${guest.id}`, { ...data, version: guest.version });
-      else await api.post('/players', data);
-      toast(guest ? 'Guest updated' : 'Guest created', 'success');
+      const body = { ...data, avatar_champion_id: avatarId };
+      const saved = guest
+        ? (await api.patch(`/players/${guest.id}`, { ...body, version: guest.version })).player
+        : (await api.post('/players', body)).player;
+      let photoFailed = null;
+      try {
+        if (photo) {
+          const fd = new FormData();
+          fd.append('photo', photo);
+          await api.upload(`/players/${saved.id}/avatar`, fd);
+        } else if (removePhoto) {
+          await api.del(`/players/${saved.id}/avatar`);
+        }
+      } catch (err) { photoFailed = err; }
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
       close();
       refresh();
+      if (photoFailed) toastError(new Error(`${saved.name} was saved, but the photo was not: ${photoFailed.fieldErrors?.photo || photoFailed.message}`));
+      else toast(guest ? 'Guest updated' : 'Guest created', 'success');
     });
     return form;
   });

@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Auth\Auth;
+use App\Auth\Gate;
 use App\Core\Database;
 use App\Core\HttpException;
 use App\Core\Request;
@@ -14,14 +15,19 @@ use App\Services\ActivityLogger;
 use App\Services\AvatarImage;
 
 /**
- * Uploaded profile photos. Files live in storage/avatars (outside the web root) under random names
- * and are served only to signed-in members through show().
+ * Uploaded photos of members (own profile) and guest players (set by strategists/admins).
+ * Files live in storage/avatars (outside the web root) under random names and are served only to
+ * signed-in members through show() / showGuest().
  */
 final class AvatarController
 {
     private const NAME_PATTERN = '/^[a-f0-9]{32}\.webp$/';
 
-    public function upload(Request $r): array
+    /**
+     * Validates and re-encodes the uploaded "photo", writes it under a random name and hands the name
+     * to $save (run in a transaction, returns the previous file name). Old file deleted after commit.
+     */
+    private function store(Request $r, callable $save): void
     {
         $file = $r->file('photo');
         if ($file === null) {
@@ -43,18 +49,23 @@ final class AvatarController
         }
         @chmod($path, 0640);
 
-        $users = new UserRepository();
         try {
-            $old = Database::transaction(function () use ($users, $name) {
-                $old = $users->setAvatarFile(Auth::id(), $name);
-                $this->log(Auth::id(), Auth::user()['display_name'] . ' changed their photo');
-                return $old;
-            });
+            $old = Database::transaction(fn () => $save($name));
         } catch (\Throwable $e) {
             @unlink($path);
             throw $e;
         }
         self::deleteFile($old);
+    }
+
+    public function upload(Request $r): array
+    {
+        $users = new UserRepository();
+        $this->store($r, function (string $name) use ($users) {
+            $old = $users->setAvatarFile(Auth::id(), $name);
+            $this->log(Auth::id(), Auth::user()['display_name'] . ' changed their photo');
+            return $old;
+        });
         return ['user' => $users->find(Auth::id())];
     }
 
@@ -73,10 +84,57 @@ final class AvatarController
         return ['user' => $users->find($user['id'])];
     }
 
+    /** Guest players: strategists and admins (same rule as editing guests). */
+    public function uploadForGuest(Request $r): array
+    {
+        $players = new PlayerRepository();
+        $guest = $this->guest($players, $r);
+        $this->store($r, function (string $name) use ($players, $guest) {
+            $old = $players->setAvatarFile($guest['id'], $name, Auth::id());
+            ActivityLogger::record('player', $guest['id'], 'updated', "Photo of guest player {$guest['name']} changed");
+            return $old;
+        });
+        return ['player' => $players->find($guest['id'])];
+    }
+
+    public function removeForGuest(Request $r): array
+    {
+        $players = new PlayerRepository();
+        $guest = $this->guest($players, $r);
+        if ($players->avatarFile($guest['id']) !== null) {
+            $old = Database::transaction(function () use ($players, $guest) {
+                $old = $players->setAvatarFile($guest['id'], null, Auth::id());
+                ActivityLogger::record('player', $guest['id'], 'updated', "Photo of guest player {$guest['name']} removed");
+                return $old;
+            });
+            self::deleteFile($old);
+        }
+        return ['player' => $players->find($guest['id'])];
+    }
+
     /** Streams a member's photo. Requires a session (the router enforces it). */
     public function show(Request $r): never
     {
-        $file = (new UserRepository())->avatarFile($r->param('id'));
+        $this->stream((new UserRepository())->avatarFile($r->param('id')));
+    }
+
+    public function showGuest(Request $r): never
+    {
+        $this->stream((new PlayerRepository())->avatarFile($r->param('id')));
+    }
+
+    private function guest(PlayerRepository $players, Request $r): array
+    {
+        Gate::authorize('manage-guests');
+        $player = $players->find($r->param('id')) ?? throw HttpException::notFound('Player');
+        if (!$player['is_guest']) {
+            throw new HttpException(422, 'Account players set their photo from their own profile.');
+        }
+        return $player;
+    }
+
+    private function stream(?string $file): never
+    {
         $path = $file !== null && preg_match(self::NAME_PATTERN, $file) ? self::dir() . '/' . $file : null;
         if ($path === null || !is_file($path)) {
             Response::json(['error' => 'No photo.'], 404);
@@ -111,7 +169,7 @@ final class AvatarController
         ActivityLogger::record('player', $player['id'] ?? null, 'updated', $summary, ['user_id' => $userId]);
     }
 
-    private static function deleteFile(?string $name): void
+    public static function deleteFile(?string $name): void
     {
         if ($name !== null && preg_match(self::NAME_PATTERN, $name)) {
             @unlink(self::dir() . '/' . $name);

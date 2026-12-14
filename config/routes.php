@@ -45,6 +45,9 @@ $router->post('/api/players', [PlayerController::class, 'store']);
 $router->get('/api/players/{id}', [PlayerController::class, 'show']);
 $router->patch('/api/players/{id}', [PlayerController::class, 'update']);
 $router->delete('/api/players/{id}', [PlayerController::class, 'destroy']);
+$router->post('/api/players/{id}/avatar', [AvatarController::class, 'uploadForGuest']);
+$router->delete('/api/players/{id}/avatar', [AvatarController::class, 'removeForGuest']);
+$router->get('/api/players/{id}/avatar', [AvatarController::class, 'showGuest']);
 
 // Champions (Riot Data Dragon cache)
 $router->get('/api/champions', [ChampionController::class, 'index']);

@@ -95,7 +95,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .topbar h1 { font-size: 20px; flex: 1; }
 .menu-btn { display: none; }
 .content { padding: 24px 28px 60px; max-width: 1400px; width: 100%; }
-.content > * + * { margin-top: 20px; }
+.content > * + *, .view-host > * + * { margin-top: 20px; }
 
 /* ---------- Panels & cards ---------- */
 .panel {

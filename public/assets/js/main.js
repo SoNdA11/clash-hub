@@ -76,12 +76,17 @@ async function render() {
   shell.setActive(r.path, r.opts.title || 'Clash Hub');
   const ctx = { params: r.params, query: r.query, refresh: () => softRefresh({ force: true }), onCleanup: setCurrentCleanup, shell };
   current = { route: r, ctx };
+  // Each render gets its own host: a slow view that finishes after the user navigated away writes
+  // into a detached node instead of replacing the page now on screen.
+  const host = h('div', { class: 'view-host' });
+  shell.content.replaceChildren(host);
   try {
-    await r.view(shell.content, ctx);
+    await r.view(host, ctx);
     if (seq !== renderSeq) return;
   } catch (e) {
     toastError(e);
-    clear(shell.content).append(h('div', { class: 'empty' }, e.message || 'Could not load this page.'));
+    if (seq !== renderSeq) return;
+    clear(host).append(h('div', { class: 'empty' }, e.message || 'Could not load this page.'));
   }
   shell.content.focus({ preventScroll: true });
 }
@@ -145,7 +150,7 @@ async function softRefresh({ force = false } = {}) {
   const { route: r, ctx } = current;
   const seq = renderSeq;
   const scroll = window.scrollY;
-  const tmp = document.createElement('div');
+  const tmp = h('div', { class: 'view-host' });
   try {
     await r.view(tmp, { ...ctx, shell: { ...shell, content: tmp, setActive: shell.setActive } });
   } catch (e) {
@@ -153,7 +158,7 @@ async function softRefresh({ force = false } = {}) {
     return;
   }
   if (seq !== renderSeq || current?.ctx !== ctx) return; // user navigated meanwhile
-  shell.content.replaceChildren(...tmp.childNodes);
+  shell.content.replaceChildren(tmp); // tmp becomes the host, so the view's own re-renders land on screen
   shell.content.querySelectorAll('.view-enter').forEach((el) => el.classList.remove('view-enter'));
   window.scrollTo(0, scroll);
   for (const key of pendingFlash) {

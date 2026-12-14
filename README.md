@@ -24,7 +24,8 @@ team compositions, bans and opponent scouting — shared live between every memb
   admin / strategist / member, guest players without accounts.
 - **Profile pictures**: upload your own photo (JPEG, PNG or WebP, up to 8 MB) or pick a champion
   portrait; initials are shown otherwise. Photos are cropped to 256×256, stripped of location and
-  camera data, and only visible to signed-in members.
+  camera data, and only visible to signed-in members. Strategists and admins can give guest
+  players a photo or champion portrait too.
 - **Group settings**: group name, what members may edit, server region for opponent links,
   JSON export.
 - Dark, responsive UI that works on phones and can be installed as an app.

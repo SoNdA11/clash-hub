@@ -48,5 +48,47 @@ await step('remove the photo', async () => {
   if (await page.$('.sidebar img.photo')) throw new Error('sidebar still shows the photo');
 });
 
+// Guest players: photo and champion avatar set by an admin/strategist from the guest form.
+const guestName = `Pic Guest ${Date.now() % 100000}`;
+const card = () => page.locator('.player-card', { hasText: guestName });
+await step('create a guest with a photo', async () => {
+  await page.goto(base + '/#/members'); await page.waitForSelector('button:has-text("Add guest")');
+  await page.click('button:has-text("Add guest")');
+  if (!await page.$eval('.modal input[name=name]', (el) => el === document.activeElement)) throw new Error('name field not focused');
+  await page.fill('.modal input[name=name]', guestName);
+  await page.setInputFiles('.modal .avatar-editor input[type=file]', fixture('portrait.jpg'));
+  await page.waitForSelector('.modal .avatar-editor img.photo[src^="blob:"]');
+  await shot('guest-form');
+  await page.click('.modal button[type=submit]');
+  await card().locator('img.photo').waitFor();
+  const src = await card().locator('img.photo').getAttribute('src');
+  if (!/^\/api\/players\/\d+\/avatar\?v=/.test(src)) throw new Error('card src ' + src);
+  await shot('guest-card');
+});
+
+await step('change champion avatar; Escape closes only the picker', async () => {
+  await card().locator(`button[aria-label="Edit ${guestName}"]`).click();
+  await page.click('.modal button:has-text("Champion avatar")');
+  await page.waitForSelector('.champ-grid');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(150);
+  if (await page.locator('.modal-backdrop').count() !== 1) throw new Error('Escape closed the guest form too');
+  await page.click('.modal button:has-text("Champion avatar")');
+  await page.fill('.modal input[type=search]', 'Ahri'); await page.keyboard.press('Enter');
+  await page.waitForTimeout(150);
+  await page.click('.modal button:has-text("Remove photo")');
+  await page.waitForSelector('.modal .avatar-editor img:not(.photo)'); // champion portrait now
+  await page.click('.modal button[type=submit]');
+  await page.waitForSelector('.modal-backdrop', { state: 'detached' });
+  await card().locator('.avatar img:not(.photo)').waitFor(); // champion portrait, photo gone
+  if (await card().locator('img.photo').count()) throw new Error('photo still shown');
+});
+
+await step('delete the guest', async () => {
+  await card().locator(`button[aria-label="Delete ${guestName}"]`).click();
+  await page.click('.modal button:has-text("Delete")');
+  await card().waitFor({ state: 'detached' });
+});
+
 await step('no console errors', async () => { if (errors.length) throw new Error(errors.join(' | ')); });
 await browser.close();
