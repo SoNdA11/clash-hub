@@ -86,3 +86,7 @@ tests/             PHP API suites, browser tests (tests/browser), runner (tests/
 docs/              architecture, deployment, testing
 docker/            local development image
 ```
+
+## License
+
+[MIT](LICENSE). The license covers this code only, not League of Legends assets or data.
