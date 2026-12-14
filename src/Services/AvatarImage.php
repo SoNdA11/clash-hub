@@ -75,12 +75,11 @@ final class AvatarImage
         imagesavealpha($dst, true);
         imagefill($dst, 0, 0, imagecolorallocatealpha($dst, 0, 0, 0, 127));
         imagecopyresampled($dst, $src, 0, 0, intdiv($w - $side, 2), intdiv($h - $side, 2), self::SIZE, self::SIZE, $side, $side);
-        imagedestroy($src);
+        unset($src); // free the full-size image before encoding
 
         ob_start();
         $ok = imagewebp($dst, null, 82);
         $bytes = (string) ob_get_clean();
-        imagedestroy($dst);
         if (!$ok || $bytes === '') {
             throw new \RuntimeException('WebP encoding failed');
         }
@@ -107,7 +106,6 @@ final class AvatarImage
         if ($rotated === false) {
             return $img;
         }
-        imagedestroy($img);
         return $rotated;
     }
 
