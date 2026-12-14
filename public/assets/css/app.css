@@ -111,6 +111,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .panel-head h2 { flex: 1; }
 .grid { display: grid; gap: 16px; }
 .grid-2 { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+/* A panel that takes its row's height from its neighbour: the content scrolls instead of growing. */
+.panel-fit { display: flex; flex-direction: column; }
+.panel-fit .panel-scroll { flex: 1 1 0; height: 0; min-height: 200px; overflow-y: auto; overscroll-behavior: contain; margin-right: -8px; padding-right: 8px; }
 .grid-3 { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
 .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .spacer { flex: 1; }

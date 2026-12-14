@@ -46,9 +46,10 @@ export async function dashboardView(root) {
             h('div', { class: 'grow' }, h('strong', null, p.name), h('div', { class: 'small' }, laneTag(p.primary_lane), h('span', { class: 'muted' }, ` · ${mine.length} champs`))),
             h('div', { class: 'mini-portraits' }, shown.map((e) => portrait(e.champion_id))));
         }))),
-      h('section', { class: 'panel' },
+      // Height follows the Team pools panel; the feed scrolls inside instead of stretching the row.
+      h('section', { class: 'panel panel-fit' },
         h('div', { class: 'panel-head' }, h('h2', null, 'Latest changes'), icon('activity')),
-        h('div', { id: 'activity-feed' }, activityList(activity)))),
+        h('div', { id: 'activity-feed', class: 'panel-scroll' }, activityList(activity)))),
     h('div', { class: 'grid grid-2' },
       h('section', { class: 'panel' },
         h('div', { class: 'panel-head' }, h('h2', null, 'Favorite strategies'), h('a', { href: '#/compositions?favs=1', class: 'small' }, 'All →')),
