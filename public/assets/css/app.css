@@ -182,6 +182,7 @@ textarea.input { resize: vertical; min-height: 80px; }
 .avatar-lg { width: 72px; height: 72px; font-size: 26px; }
 .lane { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 12px; }
 .lane svg { width: 16px; height: 16px; }
+.meta-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .lane-top { color: var(--lane-top); } .lane-jungle { color: var(--lane-jungle); } .lane-mid { color: var(--lane-mid); }
 .lane-adc { color: var(--lane-adc); } .lane-support { color: var(--lane-support); }
 

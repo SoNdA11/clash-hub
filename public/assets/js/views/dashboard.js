@@ -39,11 +39,11 @@ export async function dashboardView(root) {
         h('div', { class: 'panel-head' }, h('h2', null, 'Team pools'), h('a', { href: '#/pool?player=all', class: 'small' }, 'Overview →')),
         h('div', { class: 'list' }, accounts.map((p) => {
           const mine = entries.filter((e) => e.player_id === p.id);
-          const main = mine.filter((e) => e.lane === p.primary_lane).slice(0, 5);
-          const shown = main.length ? main : mine.slice(0, 5);
+          // Main-lane champions first, then the rest (sort is stable, so pool priority order is kept).
+          const shown = [...mine].sort((a, b) => (b.lane === p.primary_lane) - (a.lane === p.primary_lane)).slice(0, 5);
           return h('a', { class: 'list-item', href: `#/pool?player=${p.id}`, style: { color: 'inherit' } },
             avatar(p, 'sm'),
-            h('div', { class: 'grow' }, h('strong', null, p.name), h('div', { class: 'small' }, laneTag(p.primary_lane), h('span', { class: 'muted' }, ` · ${mine.length} champs`))),
+            h('div', { class: 'grow' }, h('strong', null, p.name), h('div', { class: 'small meta-line' }, laneTag(p.primary_lane), h('span', { class: 'muted' }, `· ${mine.length} ${mine.length === 1 ? 'champ' : 'champs'}`))),
             h('div', { class: 'mini-portraits' }, shown.map((e) => portrait(e.champion_id))));
         }))),
       // Height follows the Team pools panel; the feed scrolls inside instead of stretching the row.
