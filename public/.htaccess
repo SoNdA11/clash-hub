@@ -1,0 +1,29 @@
+Options -Indexes
+AddType application/manifest+json .webmanifest
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # Force HTTPS in production (alwaysdata terminates TLS and sets X-Forwarded-Proto)
+    RewriteCond %{HTTP:X-Forwarded-Proto} =http
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+    # Versioned asset URLs (/assets/v<hash>/...) map to the real files
+    RewriteRule ^assets/v[0-9a-f]+/(.*)$ assets/$1 [L]
+
+    # Serve real files directly; everything else goes to the front controller
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ index.php [QSA,L]
+</IfModule>
+
+# The shell is served through index.php (with CSP); block direct access
+<Files "app.html">
+    Require all denied
+</Files>
+
+<IfModule mod_headers.c>
+    <FilesMatch "\.(css|js|svg|png|woff2)$">
+        # URLs change on every update (see index.php), so caching can be long
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+</IfModule>

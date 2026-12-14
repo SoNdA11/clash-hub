@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Clash Hub</title>
+  <defs>
+    <radialGradient id="bg" cx=".5" cy=".4" r=".78"><stop offset="0" stop-color="#1d3150"/><stop offset=".55" stop-color="#0b1420"/><stop offset="1" stop-color="#05080d"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6ecd6"/><stop offset=".45" stop-color="#d4b67a"/><stop offset="1" stop-color="#8a6a34"/></linearGradient>
+    <linearGradient id="blade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f3e5c2"/><stop offset=".5" stop-color="#d4b67a"/><stop offset=".5" stop-color="#a8854a"/><stop offset="1" stop-color="#7a5a2a"/></linearGradient>
+    <linearGradient id="shieldFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12203a"/><stop offset="1" stop-color="#070c14"/></linearGradient>
+    <radialGradient id="core" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#e6ffff"/><stop offset=".4" stop-color="#16d6c6"/><stop offset="1" stop-color="#03647a"/></radialGradient>
+    <radialGradient id="glow" r=".5"><stop offset="0" stop-color="#0ac8b9" stop-opacity=".6"/><stop offset="1" stop-color="#0ac8b9" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <path d="M256 70 L418 122 Q418 336 256 446 Q94 336 94 122 Z" fill="url(#shieldFill)" stroke="url(#gold)" stroke-width="22" stroke-linejoin="round"/>
+  <path d="M256 100 L390 143 Q390 322 256 414 Q122 322 122 143 Z" fill="none" stroke="#8a6a34" stroke-width="3" opacity=".85"/>
+  <g transform="translate(256 268) rotate(-38)"><polygon points="0,-186 20,-158 20,58 -20,58 -20,-158" fill="url(#blade)" stroke="#f6ecd6" stroke-width="3" stroke-linejoin="round"/><rect x="-54" y="58" width="108" height="20" rx="8" fill="url(#gold)" stroke="#f6ecd6" stroke-width="3"/><rect x="-11" y="78" width="22" height="54" rx="5" fill="#8a6a34" stroke="#d4b67a" stroke-width="3"/><circle cx="0" cy="146" r="17" fill="url(#gold)" stroke="#f6ecd6" stroke-width="3"/></g><g transform="translate(256 268) rotate(38)"><polygon points="0,-186 20,-158 20,58 -20,58 -20,-158" fill="url(#blade)" stroke="#f6ecd6" stroke-width="3" stroke-linejoin="round"/><rect x="-54" y="58" width="108" height="20" rx="8" fill="url(#gold)" stroke="#f6ecd6" stroke-width="3"/><rect x="-11" y="78" width="22" height="54" rx="5" fill="#8a6a34" stroke="#d4b67a" stroke-width="3"/><circle cx="0" cy="146" r="17" fill="url(#gold)" stroke="#f6ecd6" stroke-width="3"/></g>
+  <circle cx="256" cy="262" r="78" fill="url(#glow)"/>
+  <polygon points="256,220 296,262 256,304 216,262" fill="url(#core)" stroke="#f6ecd6" stroke-width="7" stroke-linejoin="round"/>
+</svg>

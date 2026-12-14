@@ -1,0 +1,12 @@
+.env
+/storage/logs/*
+/storage/backups/*
+!/storage/logs/.gitkeep
+!/storage/backups/.gitkeep
+/vendor/
+.DS_Store
+.idea/
+.vscode/
+/tests/browser/node_modules/
+/tests/browser/screenshots/
+/tests/browser/package-lock.json

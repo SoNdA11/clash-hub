@@ -1,0 +1,154 @@
+import { h, clear, icon, laneTag, timeAgo, formatDate } from '../core/dom.js';
+import { api } from '../core/api.js';
+import { store } from '../core/store.js';
+import { field, laneSelect, onSubmit, toast, toastError, modal, confirmDialog, copyBox, roleBadge, loading } from '../core/ui.js';
+import { avatar } from '../components/avatar.js';
+
+export async function membersView(root, ctx) {
+  loading(root);
+  const [{ players }, admin] = await Promise.all([
+    api.get('/players'),
+    store.isAdmin ? Promise.all([api.get('/admin/users'), api.get('/admin/invites')]) : null,
+  ]);
+  const accounts = players.filter((p) => !p.is_guest);
+  const guests = players.filter((p) => p.is_guest);
+
+  const page = h('div', { class: 'view-enter' });
+  page.append(
+    h('section', { class: 'panel' },
+      h('div', { class: 'panel-head' }, h('h2', null, `Players (${accounts.length})`)),
+      h('div', { class: 'grid grid-3' }, accounts.map((p) => playerCard(p)))),
+    h('section', { class: 'panel' },
+      h('div', { class: 'panel-head' },
+        h('h2', null, `Guest players (${guests.length})`),
+        store.isStrategist ? h('button', { class: 'btn btn-primary', onClick: () => guestForm(null, ctx.refresh) }, icon('plus'), 'Add guest') : null),
+      h('p', { class: 'muted small' }, 'Guests have no account. Strategists create them to fill a LineUp position with any champion.'),
+      guests.length
+        ? h('div', { class: 'grid grid-3' }, guests.map((g) => playerCard(g, store.isStrategist ? [
+          h('button', { class: 'btn btn-ghost btn-icon', title: 'Edit', 'aria-label': `Edit ${g.name}`, onClick: () => guestForm(g, ctx.refresh) }, icon('edit')),
+          h('button', {
+            class: 'btn btn-ghost btn-icon', title: 'Delete', 'aria-label': `Delete ${g.name}`, onClick: async () => {
+              if (!await confirmDialog('Delete guest player', `Remove ${g.name}? They will be cleared from lineups.`, { confirmLabel: 'Delete', danger: true })) return;
+              try { await api.del(`/players/${g.id}`); toast('Guest removed', 'success'); ctx.refresh(); } catch (e) { toastError(e); }
+            },
+          }, icon('trash')),
+        ] : [])))
+        : h('div', { class: 'empty' }, 'No guest players yet.')));
+
+  if (admin) {
+    const [{ users }, { invites }] = admin;
+    page.append(usersPanel(users, ctx), invitesPanel(invites, ctx));
+  }
+  clear(root).append(page);
+}
+
+function playerCard(p, actions = []) {
+  return h('div', { class: 'player-card', dataset: { entity: `player:${p.id}` } },
+    avatar(p),
+    h('div', { class: 'grow' },
+      h('strong', null, p.name),
+      h('div', { class: 'row small' }, laneTag(p.primary_lane), p.secondary_lane ? laneTag(p.secondary_lane) : null,
+        p.is_guest ? h('span', { class: 'badge badge-guest' }, 'guest') : (p.role && p.role !== 'member' ? roleBadge(p.role) : null)),
+      p.notes ? h('div', { class: 'small muted' }, p.notes) : null),
+    ...actions);
+}
+
+function guestForm(guest, refresh) {
+  modal(guest ? 'Edit guest player' : 'New guest player', (close) => {
+    const form = h('form', { class: 'form', novalidate: true },
+      h('div', { class: 'form-error', hidden: true }),
+      field('Name', h('input', { name: 'name', value: guest?.name || '' })),
+      h('div', { class: 'form-row' },
+        field('Main role', laneSelect('primary_lane', guest?.primary_lane)),
+        field('Secondary role', laneSelect('secondary_lane', guest?.secondary_lane))),
+      field('Notes', h('textarea', { name: 'notes', rows: 2 }, guest?.notes || '')),
+      h('div', { class: 'modal-foot' },
+        h('button', { class: 'btn', type: 'button', onClick: close }, 'Cancel'),
+        h('button', { class: 'btn btn-primary', type: 'submit' }, guest ? 'Save' : 'Create')));
+    onSubmit(form, async (data) => {
+      if (guest) await api.patch(`/players/${guest.id}`, { ...data, version: guest.version });
+      else await api.post('/players', data);
+      toast(guest ? 'Guest updated' : 'Guest created', 'success');
+      close();
+      refresh();
+    });
+    return form;
+  });
+}
+
+function usersPanel(users, ctx) {
+  const rows = users.map((u) => {
+    const roleSel = h('select', { class: 'input', style: { width: 'auto' }, 'aria-label': `Role of ${u.display_name}`, disabled: !u.is_active },
+      ['member', 'strategist', 'admin'].map((r) => h('option', { value: r, selected: r === u.role }, r)));
+    const save = async (patch) => {
+      try {
+        await api.patch(`/admin/users/${u.id}`, { role: u.role, is_active: !!u.is_active, version: u.version, ...patch });
+        toast('User updated', 'success');
+      } catch (e) { toastError(e); }
+      ctx.refresh();
+    };
+    roleSel.addEventListener('change', () => save({ role: roleSel.value }));
+    return h('tr', null,
+      h('td', null, h('div', { class: 'row' }, avatar(u, 'sm'), h('div', null, h('strong', null, u.display_name), h('div', { class: 'small muted' }, u.username)))),
+      h('td', null, u.is_active ? roleSel : h('span', { class: 'badge badge-off' }, 'removed')),
+      h('td', { class: 'small muted', dataset: { label: 'Last sign-in' } }, u.last_login_at ? timeAgo(u.last_login_at) : 'never'),
+      h('td', null, h('div', { class: 'row' },
+        u.is_active ? h('button', {
+          class: 'btn btn-sm', title: 'Generate password reset link', onClick: async () => {
+            try {
+              const res = await api.post(`/admin/users/${u.id}/reset-link`);
+              modal('Password reset link', () => [
+                h('p', { class: 'muted' }, `Send this link to ${u.display_name}. It works once and expires in ${res.expires_in_minutes} minutes.`),
+                copyBox(res.url)]);
+            } catch (e) { toastError(e); }
+          },
+        }, icon('key'), 'Reset link') : null,
+        u.id !== store.user.id ? h('button', {
+          class: 'btn btn-sm ' + (u.is_active ? 'btn-danger' : ''), onClick: async () => {
+            if (u.is_active && !await confirmDialog('Remove member', `${u.display_name} will be signed out and can no longer sign in. Their history is kept.`, { confirmLabel: 'Remove', danger: true })) return;
+            save({ is_active: !u.is_active });
+          },
+        }, u.is_active ? 'Remove' : 'Restore') : null)));
+  });
+  return h('section', { class: 'panel' },
+    h('div', { class: 'panel-head' }, h('h2', null, 'Accounts'), h('span', { class: 'badge badge-admin' }, 'admin')),
+    h('div', { class: 'table-wrap' }, h('table', { class: 'table table-stack' },
+      h('thead', null, h('tr', null, h('th', null, 'User'), h('th', null, 'Role'), h('th', null, 'Last sign-in'), h('th', null, ''))),
+      h('tbody', null, rows))));
+}
+
+function invitesPanel(invites, ctx) {
+  const create = () => modal('Invite a member', (close) => {
+    const form = h('form', { class: 'form', novalidate: true },
+      h('div', { class: 'form-error', hidden: true }),
+      field('Role', h('select', { name: 'role' }, ['member', 'strategist', 'admin'].map((r) => h('option', { value: r }, r)))),
+      field('Note (optional)', h('input', { name: 'note', placeholder: 'e.g. "for Larissa"' })),
+      h('div', { class: 'modal-foot' },
+        h('button', { class: 'btn', type: 'button', onClick: close }, 'Cancel'),
+        h('button', { class: 'btn btn-primary', type: 'submit' }, 'Create invite link')));
+    onSubmit(form, async (data) => {
+      const res = await api.post('/admin/invites', data);
+      clear(form).append(
+        h('p', { class: 'muted' }, `Send this link privately. It can be used once and expires in ${res.expires_in_hours} hours. It will not be shown again.`),
+        copyBox(res.url),
+        h('div', { class: 'modal-foot' }, h('button', { class: 'btn btn-primary', type: 'button', onClick: close }, 'Done')));
+      ctx.refresh();
+    });
+    return form;
+  });
+
+  return h('section', { class: 'panel' },
+    h('div', { class: 'panel-head' }, h('h2', null, 'Invites'),
+      h('button', { class: 'btn btn-primary', onClick: create }, icon('link'), 'New invite')),
+    invites.length ? h('div', { class: 'list' }, invites.map((i) => h('div', { class: 'list-item' },
+      h('div', { class: 'grow' },
+        h('div', null, roleBadge(i.role), ' ', i.note || h('span', { class: 'muted' }, 'no note')),
+        h('div', { class: 'small muted' }, `by ${i.created_by_name} · ${formatDate(i.created_at)}`, i.used_by_name ? ` · used by ${i.used_by_name}` : '')),
+      h('span', { class: 'badge' + (i.status === 'pending' ? ' badge-strategist' : ' badge-off') }, i.status),
+      i.status === 'pending' ? h('button', {
+        class: 'btn btn-sm btn-danger', onClick: async () => {
+          try { await api.del(`/admin/invites/${i.id}`); toast('Invite revoked', 'success'); ctx.refresh(); } catch (e) { toastError(e); }
+        },
+      }, 'Revoke') : null)))
+      : h('div', { class: 'empty' }, 'No invites yet.'));
+}

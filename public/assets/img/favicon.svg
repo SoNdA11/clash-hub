@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Clash Hub</title>
+  <rect width="512" height="512" rx="96" fill="#0b1420"/>
+  <path d="M256 40 L440 98 Q440 344 256 470 Q72 344 72 98 Z" fill="#101d30" stroke="#c8aa6e" stroke-width="40" stroke-linejoin="round"/>
+  <g fill="#e2cc98"><g transform="translate(256 270) rotate(-38)"><polygon points="0,-196 30,-160 30,60 -30,60 -30,-160"/><rect x="-66" y="56" width="132" height="34" rx="12"/><rect x="-16" y="86" width="32" height="56"/></g><g transform="translate(256 270) rotate(38)"><polygon points="0,-196 30,-160 30,60 -30,60 -30,-160"/><rect x="-66" y="56" width="132" height="34" rx="12"/><rect x="-16" y="86" width="32" height="56"/></g></g>
+  <polygon points="256,206 316,266 256,326 196,266" fill="#0ac8b9" stroke="#f0e6d2" stroke-width="16" stroke-linejoin="round"/>
+</svg>
