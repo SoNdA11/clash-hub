@@ -85,3 +85,9 @@ Plain PHP with a tiny router keeps deployment to "copy files + run migrations" o
 - XSS: the frontend never uses `innerHTML` with data; strict CSP.
 - Login throttling: 5 failures per username / 20 per IP per 15 min.
 - `.env`, `src/`, `config/` live outside the web root.
+- Profile photos: the type is detected from the file's content (never its name or the browser's
+  claim), only JPEG/PNG/WebP are accepted, size and pixel count are capped before decoding
+  (decompression bombs), and every image is re-encoded with GD to a 256×256 WebP. Re-encoding drops
+  EXIF/GPS data and anything hidden in the file. Files get random names in `storage/avatars`
+  (outside the web root) and are served by `GET /api/avatars/{user}` to signed-in members only, with
+  `nosniff` and a sandbox CSP. Replaced or removed photos are deleted from disk.

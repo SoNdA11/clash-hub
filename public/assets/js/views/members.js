@@ -103,6 +103,13 @@ function usersPanel(users, ctx) {
             } catch (e) { toastError(e); }
           },
         }, icon('key'), 'Reset link') : null,
+        u.avatar_url && u.id !== store.user.id ? h('button', {
+          class: 'btn btn-sm', title: 'Remove this member\'s photo', onClick: async () => {
+            if (!await confirmDialog('Remove photo', `Remove ${u.display_name}'s photo? They can upload a new one.`, { confirmLabel: 'Remove', danger: true })) return;
+            try { await api.del(`/admin/users/${u.id}/avatar`); toast('Photo removed', 'success'); } catch (e) { toastError(e); }
+            ctx.refresh();
+          },
+        }, 'Remove photo') : null,
         u.id !== store.user.id ? h('button', {
           class: 'btn btn-sm ' + (u.is_active ? 'btn-danger' : ''), onClick: async () => {
             if (u.is_active && !await confirmDialog('Remove member', `${u.display_name} will be signed out and can no longer sign in. Their history is kept.`, { confirmLabel: 'Remove', danger: true })) return;

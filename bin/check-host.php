@@ -32,6 +32,7 @@ foreach (['pdo_mysql', 'json', 'mbstring', 'openssl'] as $ext) {
     line(extension_loaded($ext), "extension $ext");
 }
 line((bool) ini_get('allow_url_fopen'), 'allow_url_fopen (outbound HTTPS)');
+line(App\Services\AvatarImage::supported(), 'GD with JPEG + WebP (profile photos)', '', true);
 line(is_file(BASE_PATH . '/.env'), '.env present outside public/');
 line(Env::get('APP_ENV') === 'production', 'APP_ENV=production', (string) Env::get('APP_ENV'), true);
 line(!Env::bool('APP_DEBUG'), 'APP_DEBUG=false', '', true);
@@ -46,7 +47,7 @@ try {
     line(false, 'database connection', $e->getMessage());
 }
 
-foreach (['storage/logs', 'storage/backups'] as $d) {
+foreach (['storage/logs', 'storage/backups', 'storage/avatars'] as $d) {
     line(is_writable(BASE_PATH . "/$d"), "$d writable");
 }
 line(is_writable(session_save_path() ?: sys_get_temp_dir()), 'PHP session directory writable', session_save_path() ?: sys_get_temp_dir());

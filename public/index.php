@@ -34,7 +34,7 @@ if (!str_starts_with($request->path, '/api/')) {
     $pusher = 'https://js.pusher.com';
     header("Content-Security-Policy: default-src 'self'; script-src 'self' $pusher; "
         . "style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; "
-        . "img-src 'self' data: https://ddragon.leagueoflegends.com; "
+        . "img-src 'self' data: blob: https://ddragon.leagueoflegends.com; "
         . "connect-src 'self' wss://*.pusher.com https://*.pusher.com https://sockjs.pusher.com https://*.pusherapp.com; "
         . "frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
     header('Content-Type: text/html; charset=utf-8');

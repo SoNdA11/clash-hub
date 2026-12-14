@@ -51,6 +51,13 @@ final class Request
         return $this->json;
     }
 
+    /** An uploaded file from a multipart request, or null if the field is absent. */
+    public function file(string $name): ?array
+    {
+        $f = $_FILES[$name] ?? null;
+        return is_array($f) && is_string($f['tmp_name'] ?? null) ? $f : null;
+    }
+
     public function param(string $name): int
     {
         return (int) ($this->params[$name] ?? 0);

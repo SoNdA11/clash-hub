@@ -6,6 +6,7 @@ use App\Domain\Role;
 use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\AvatarController;
 use App\Http\Controllers\ChampionController;
 use App\Http\Controllers\CompositionController;
 use App\Http\Controllers\DraftController;
@@ -34,6 +35,9 @@ $router->post('/api/auth/reset', [AuthController::class, 'reset'], $public);
 // Profile
 $router->patch('/api/me', [ProfileController::class, 'update']);
 $router->post('/api/me/password', [ProfileController::class, 'changePassword']);
+$router->post('/api/me/avatar', [AvatarController::class, 'upload']);
+$router->delete('/api/me/avatar', [AvatarController::class, 'removeOwn']);
+$router->get('/api/avatars/{id}', [AvatarController::class, 'show']);
 
 // Players (guests managed by strategists; permission checked in controller via Gate)
 $router->get('/api/players', [PlayerController::class, 'index']);
@@ -98,6 +102,7 @@ $router->post('/api/realtime/auth', [RealtimeController::class, 'auth']);
 // Admin
 $router->get('/api/admin/users', [AdminController::class, 'users'], $admin);
 $router->patch('/api/admin/users/{id}', [AdminController::class, 'updateUser'], $admin);
+$router->delete('/api/admin/users/{id}/avatar', [AvatarController::class, 'removeForUser'], $admin);
 $router->post('/api/admin/users/{id}/reset-link', [AdminController::class, 'createResetLink'], $admin);
 $router->get('/api/admin/invites', [AdminController::class, 'invites'], $admin);
 $router->post('/api/admin/invites', [AdminController::class, 'createInvite'], $admin);

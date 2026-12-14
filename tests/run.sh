@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs every test suite against the local Docker stack (docker compose up -d first).
 #   tests/run.sh                 all suites + CLI checks
-#   tests/run.sh security        one suite (api | security | permissions | concurrency | persistence | realtime | cli | browser)
+#   tests/run.sh security        one suite (api | security | permissions | concurrency | persistence | avatars | realtime | cli | browser)
 #
 # The suites create users and data: use a disposable/local database, never production.
 # Against another instance (e.g. staging), run a suite directly:
@@ -59,6 +59,7 @@ suite security     php tests/security_test.php "$BASE" "$ADMIN_USER" "$ADMIN_PAS
 suite permissions  php tests/permissions_test.php "$BASE" "$ADMIN_USER" "$ADMIN_PASS"
 suite concurrency  php tests/concurrency_test.php "$BASE" "$ADMIN_USER" "$ADMIN_PASS"
 suite persistence  php tests/persistence_test.php "$BASE" "$ADMIN_USER" "$ADMIN_PASS"
+suite avatars      php tests/avatar_test.php "$BASE" "$ADMIN_USER" "$ADMIN_PASS"
 suite realtime     php tests/realtime_signing_test.php
 suite cli          cli_checks
 # Browser tests need Node + Playwright (cd tests/browser && npm install && npx playwright install chromium).

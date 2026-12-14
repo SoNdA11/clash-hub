@@ -69,7 +69,7 @@ export function createShell(root, { onLogout, isRegistered }) {
     const people = sync.online.filter((p) => p.id !== store.user?.id);
     clear(status).append(
       people.length ? h('div', { class: 'online', title: 'Online now: ' + people.map((p) => p.name).join(', ') },
-        people.slice(0, 5).map((p) => avatar({ name: p.name, avatar_champion_id: p.avatar_champion_id }, 'sm'))) : '',
+        people.slice(0, 5).map((p) => avatar({ name: p.name, avatar_champion_id: p.avatar_champion_id, avatar_url: p.avatar_url }, 'sm'))) : '',
       h('span', { class: `sync sync-${cls}`, title: tip + last, role: 'status', 'aria-live': 'polite' }, h('i'), label));
   }
   on('sync-status', renderStatus);

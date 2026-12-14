@@ -3,6 +3,8 @@
 /storage/backups/*
 !/storage/logs/.gitkeep
 !/storage/backups/.gitkeep
+/storage/avatars/*
+!/storage/avatars/.gitkeep
 /vendor/
 .DS_Store
 .idea/

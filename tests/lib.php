@@ -48,7 +48,10 @@ final class Client
     {
         $ch = curl_init($this->base . $path);
         $headers[] = 'Accept: application/json';
-        if ($body !== null) {
+        $multipart = is_array($body) && array_filter($body, fn ($v) => $v instanceof CURLFile);
+        if ($multipart) {
+            curl_setopt($ch, CURLOPT_POSTFIELDS, $body); // curl sets the multipart Content-Type
+        } elseif ($body !== null) {
             $headers[] = 'Content-Type: application/json';
             curl_setopt($ch, CURLOPT_POSTFIELDS, is_string($body) ? $body : json_encode($body));
         }
@@ -94,6 +97,18 @@ final class Client
             $client->csrf = $data['csrf'];
         }
         return [$status, $data, $headers];
+    }
+
+    /** Multipart upload of raw bytes as a file field. */
+    public function upload(string $path, string $field, string $bytes, string $filename, string $mime, bool $withCsrf = true): array
+    {
+        $tmp = tempnam(sys_get_temp_dir(), 'up');
+        file_put_contents($tmp, $bytes);
+        try {
+            return $this->call('POST', $path, [$field => new CURLFile($tmp, $mime, $filename)], $withCsrf);
+        } finally {
+            @unlink($tmp);
+        }
     }
 
     public function login(string $user, string $pass): array

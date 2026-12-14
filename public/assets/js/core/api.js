@@ -15,7 +15,9 @@ async function request(method, path, body, retried = false) {
   const opts = { method, headers: { Accept: 'application/json' }, credentials: 'same-origin' };
   if (method !== 'GET') opts.headers['X-CSRF-Token'] = store.csrf;
   if (store.socketId) opts.headers['X-Socket-Id'] = store.socketId; // our own tab won't get an echo
-  if (body !== undefined) {
+  if (body instanceof FormData) {
+    opts.body = body; // multipart: the browser sets Content-Type with the boundary
+  } else if (body !== undefined) {
     opts.headers['Content-Type'] = 'application/json';
     opts.body = JSON.stringify(body);
   }
@@ -49,4 +51,5 @@ export const api = {
   patch: (p, b = {}) => request('PATCH', p, b),
   put: (p, b = {}) => request('PUT', p, b),
   del: (p) => request('DELETE', p),
+  upload: (p, formData) => request('POST', p, formData),
 };

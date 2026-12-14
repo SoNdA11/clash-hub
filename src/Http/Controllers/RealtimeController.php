@@ -30,6 +30,7 @@ final class RealtimeController
             'user_info' => [
                 'name' => $user['display_name'],
                 'avatar_champion_id' => $user['avatar_champion_id'],
+                'avatar_url' => $user['avatar_url'] ?? null,
                 'player_id' => $user['player_id'],
             ],
         ], JSON_UNESCAPED_UNICODE);

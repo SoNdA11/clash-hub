@@ -6,11 +6,26 @@ namespace App\Repositories;
 final class UserRepository extends Repository
 {
     private const PUBLIC_COLS = 'u.id, u.username, u.display_name, u.role, u.primary_lane, u.secondary_lane,
-        u.avatar_champion_id, u.is_active, u.last_login_at, u.version, u.created_at, u.updated_at, p.id AS player_id';
+        u.avatar_champion_id, u.is_active, u.last_login_at, u.version, u.created_at, u.updated_at, p.id AS player_id,
+        IF(u.avatar_file IS NULL, NULL, CONCAT("/api/avatars/", u.id, "?v=", LEFT(u.avatar_file, 12))) AS avatar_url';
 
     public function find(int $id): ?array
     {
         return $this->one('SELECT ' . self::PUBLIC_COLS . ' FROM users u LEFT JOIN players p ON p.user_id = u.id WHERE u.id = ?', [$id]);
+    }
+
+    public function avatarFile(int $id): ?string
+    {
+        $row = $this->one('SELECT avatar_file FROM users WHERE id = ?', [$id]);
+        return $row['avatar_file'] ?? null;
+    }
+
+    /** Sets (or clears) the photo file name; returns the previous one so it can be deleted. */
+    public function setAvatarFile(int $id, ?string $file): ?string
+    {
+        $old = $this->avatarFile($id);
+        $this->run('UPDATE users SET avatar_file = ?, version = version + 1 WHERE id = ?', [$file, $id]);
+        return $old;
     }
 
     public function findWithHash(string $username): ?array

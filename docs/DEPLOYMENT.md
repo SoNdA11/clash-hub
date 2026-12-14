@@ -111,3 +111,7 @@ over SSH and runs the same update script. It doesn't delete files removed locall
 - Pusher Sandbox: 200k messages/day, 100 simultaneous connections. If it is unavailable,
   clients automatically fall back to checking for changes every 30 s.
 - Backups: download **Settings → Export JSON** before each Clash, as an extra copy.
+  The JSON backup does not include profile photos (`storage/avatars`); if they are lost, members
+  just upload them again (the champion avatar or initials are shown meanwhile).
+- Profile photos need PHP's GD extension with JPEG and WebP (present on alwaysdata;
+  `bin/check-host.php` checks it). About 15 KB per photo.

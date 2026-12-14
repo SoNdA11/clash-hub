@@ -5,8 +5,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-mkdir -p storage/logs storage/backups
-chmod 700 storage storage/logs storage/backups
+mkdir -p storage/logs storage/backups storage/avatars
+chmod 700 storage storage/logs storage/backups storage/avatars
 
 if [ ! -f .env ]; then
   cp .env.example .env && chmod 600 .env

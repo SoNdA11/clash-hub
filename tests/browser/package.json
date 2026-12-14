@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node flows.mjs && node live-sync.mjs && node scouting.mjs && node xss.mjs"
+    "test": "node flows.mjs && node live-sync.mjs && node scouting.mjs && node xss.mjs && node avatars.mjs"
   },
   "dependencies": {
     "playwright-core": "^1.49.1"

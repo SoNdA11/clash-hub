@@ -7,7 +7,8 @@ final class PlayerRepository extends Repository
 {
     private const COLS = 'p.id, p.user_id, p.name, p.primary_lane, p.secondary_lane, p.notes, p.is_active,
         p.version, p.created_by, p.updated_by, p.created_at, p.updated_at,
-        (p.user_id IS NULL) AS is_guest, u.avatar_champion_id, u.role';
+        (p.user_id IS NULL) AS is_guest, u.avatar_champion_id, u.role,
+        IF(u.avatar_file IS NULL, NULL, CONCAT("/api/avatars/", u.id, "?v=", LEFT(u.avatar_file, 12))) AS avatar_url';
 
     public function find(int $id): ?array
     {
